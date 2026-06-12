@@ -1,0 +1,25 @@
+Acme Corp Employee Handbook (Sample)
+
+Refund Policy
+Customers may request a full refund within 30 days of purchase. Refunds are
+processed to the original payment method within 5-7 business days. Subscription
+plans can be cancelled at any time and remain active until the end of the
+current billing period.
+
+Working Hours
+Standard working hours are 9:00 AM to 5:00 PM, Monday through Friday. Employees
+may work remotely up to three days per week with manager approval.
+
+Paid Time Off
+Full-time employees receive 20 days of paid vacation per year, plus 10 public
+holidays. Unused vacation days roll over up to a maximum of 5 days.
+
+Security
+All employees must enable two-factor authentication on company accounts.
+Passwords must be at least 12 characters and rotated every 90 days. Customer
+data must never be copied to personal devices.
+
+Support SLAs
+Priority tickets are answered within 2 hours during business hours. Standard
+tickets are answered within 24 hours. Critical outages trigger an immediate
+on-call escalation.

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RAG Document Q&A</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --accent:#38bdf8; --text:#e2e8f0; --muted:#94a3b8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+    header { padding:24px 32px; border-bottom:1px solid #334155; display:flex; align-items:center; justify-content:space-between; }
+    h1 { font-size:20px; margin:0; }
+    .badge { font-size:12px; padding:4px 10px; border-radius:999px; background:#334155; color:var(--muted); }
+    .wrap { max-width:840px; margin:0 auto; padding:24px 32px 64px; }
+    .card { background:var(--panel); border:1px solid #334155; border-radius:14px; padding:20px; margin-bottom:20px; }
+    .upload { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    input[type=file] { color:var(--muted); }
+    button { background:var(--accent); color:#04293c; border:none; border-radius:10px; padding:10px 18px; font-weight:600; cursor:pointer; }
+    button.secondary { background:#334155; color:var(--text); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .row { display:flex; gap:12px; }
+    input[type=text] { flex:1; padding:12px 14px; border-radius:10px; border:1px solid #334155; background:#0b1220; color:var(--text); font-size:15px; }
+    .answer { white-space:pre-wrap; line-height:1.6; }
+    .src { font-size:13px; color:var(--muted); border-left:3px solid var(--accent); padding:8px 12px; margin-top:10px; background:#0b1220; border-radius:0 8px 8px 0; }
+    .src b { color:var(--text); }
+    .status { font-size:13px; color:var(--muted); min-height:18px; }
+    .hint { font-size:13px; color:var(--muted); margin-top:4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📄 RAG Document Q&A</h1>
+    <span class="badge" id="mode">checking…</span>
+  </header>
+  <div class="wrap">
+    <div class="card">
+      <h3 style="margin-top:0">1. Upload a document</h3>
+      <div class="upload">
+        <input type="file" id="file" accept=".pdf,.txt,.md" />
+        <button id="uploadBtn">Upload</button>
+        <button class="secondary" id="resetBtn">Reset</button>
+      </div>
+      <p class="status" id="uploadStatus"></p>
+      <p class="hint">Supports PDF, TXT, Markdown. Try the included <code>sample_docs/company_handbook.txt</code>.</p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">2. Ask a question</h3>
+      <div class="row">
+        <input type="text" id="question" placeholder="e.g. What is the refund policy?" />
+        <button id="askBtn">Ask</button>
+      </div>
+      <p class="status" id="askStatus"></p>
+    </div>
+
+    <div class="card" id="answerCard" style="display:none">
+      <h3 style="margin-top:0">Answer</h3>
+      <div class="answer" id="answer"></div>
+      <div id="sources"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    async function refreshMode() {
+      const r = await fetch('/health').then(r => r.json());
+      $('mode').textContent = r.demo_mode ? 'DEMO MODE (no API key)' : 'LIVE (OpenAI)';
+    }
+
+    $('uploadBtn').onclick = async () => {
+      const f = $('file').files[0];
+      if (!f) { $('uploadStatus').textContent = 'Pick a file first.'; return; }
+      $('uploadStatus').textContent = 'Uploading & indexing…';
+      const fd = new FormData(); fd.append('file', f);
+      const res = await fetch('/upload', { method:'POST', body: fd });
+      const data = await res.json();
+      $('uploadStatus').textContent = res.ok
+        ? `Indexed "${data.filename}" — ${data.chunks_added} chunks (total ${data.total_chunks}).`
+        : `Error: ${data.detail}`;
+    };
+
+    $('resetBtn').onclick = async () => {
+      await fetch('/reset', { method:'DELETE' });
+      $('uploadStatus').textContent = 'Cleared all documents.';
+      $('answerCard').style.display = 'none';
+    };
+
+    $('askBtn').onclick = async () => {
+      const q = $('question').value.trim();
+      if (!q) return;
+      $('askStatus').textContent = 'Thinking…';
+      const res = await fetch('/ask', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ question: q })
+      });
+      const data = await res.json();
+      $('askStatus').textContent = '';
+      if (!res.ok) { $('askStatus').textContent = `Error: ${data.detail}`; return; }
+      $('answerCard').style.display = 'block';
+      $('answer').textContent = data.answer;
+      $('sources').innerHTML = data.sources.map(s =>
+        `<div class="src"><b>${s.source}</b> · score ${s.score}<br>${s.excerpt}</div>`).join('');
+    };
+
+    $('question').addEventListener('keydown', e => { if (e.key === 'Enter') $('askBtn').click(); });
+    refreshMode();
+  </script>
+</body>
+</html>
